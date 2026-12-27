@@ -46,4 +46,24 @@ describe('#mutations', () => {
       });
     });
   });
+
+  describe('#REPLACE_CONVERSATION_LABEL_TITLES', () => {
+    it('rewrites renamed titles across loaded conversations', () => {
+      const state = {
+        records: {
+          1: ['testeedicao', 'support'],
+          2: ['billing'],
+        },
+      };
+
+      mutations[types.default.REPLACE_CONVERSATION_LABEL_TITLES](state, [
+        { oldTitle: 'testeedicao', newTitle: 'teste-edicao' },
+      ]);
+
+      expect(state.records).toEqual({
+        1: ['teste-edicao', 'support'],
+        2: ['billing'],
+      });
+    });
+  });
 });

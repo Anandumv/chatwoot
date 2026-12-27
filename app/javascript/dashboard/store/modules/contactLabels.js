@@ -1,5 +1,6 @@
 import types from '../mutation-types';
 import ContactAPI from '../../api/contacts';
+import { applyLabelTitleRenames } from 'dashboard/helper/labelTitleRenames';
 
 const state = {
   records: {},
@@ -64,6 +65,9 @@ export const actions = {
   setContactLabel({ commit }, { id, data }) {
     commit(types.SET_CONTACT_LABELS, { id, data });
   },
+  replaceLabelTitles({ commit }, renames) {
+    commit(types.REPLACE_CONTACT_LABEL_TITLES, renames);
+  },
 };
 
 export const mutations = {
@@ -78,6 +82,23 @@ export const mutations = {
       ...$state.records,
       [id]: data,
     };
+  },
+  [types.REPLACE_CONTACT_LABEL_TITLES]: ($state, renames) => {
+    const updatedRecords = { ...$state.records };
+    let changed = false;
+
+    Object.keys(updatedRecords).forEach(id => {
+      const nextTitles = applyLabelTitleRenames(updatedRecords[id], renames);
+      if (nextTitles === updatedRecords[id]) {
+        return;
+      }
+      updatedRecords[id] = nextTitles;
+      changed = true;
+    });
+
+    if (changed) {
+      $state.records = updatedRecords;
+    }
   },
 };
 

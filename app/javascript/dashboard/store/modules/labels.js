@@ -3,6 +3,7 @@ import types from '../mutation-types';
 import LabelsAPI from '../../api/labels';
 import AnalyticsHelper from '../../helper/AnalyticsHelper';
 import { LABEL_EVENTS } from '../../helper/AnalyticsHelper/events';
+import { findLabelTitleRenames } from 'dashboard/helper/labelTitleRenames';
 
 export const state = {
   records: [],
@@ -31,27 +32,46 @@ export const getters = {
   },
 };
 
+const syncRenamedLabelTitles = (dispatch, previousLabels, nextLabels) => {
+  const renames = findLabelTitleRenames(previousLabels, nextLabels);
+  if (!renames.length) {
+    return;
+  }
+
+  // Open UIs match labels by title, so rewrite loaded lists when the catalog renames one.
+  dispatch('conversationLabels/replaceLabelTitles', renames, { root: true });
+  dispatch('replaceConversationListLabelTitles', renames, { root: true });
+  dispatch('contactLabels/replaceLabelTitles', renames, { root: true });
+};
+
 export const actions = {
-  revalidate: async function revalidate({ commit }, { newKey }) {
+  revalidate: async function revalidate(
+    { commit, dispatch, state: $state },
+    { newKey }
+  ) {
     try {
       const isExistingKeyValid = await LabelsAPI.validateCacheKey(newKey);
       if (!isExistingKeyValid) {
+        const previousLabels = $state.records;
         const response = await LabelsAPI.refetchAndCommit(newKey);
         commit(types.SET_LABELS, response.data.payload);
+        syncRenamedLabelTitles(dispatch, previousLabels, response.data.payload);
       }
     } catch (error) {
       // Ignore error
     }
   },
 
-  get: async function getLabels({ commit }) {
+  get: async function getLabels({ commit, dispatch, state: $state }) {
     commit(types.SET_LABEL_UI_FLAG, { isFetching: true });
     try {
+      const previousLabels = $state.records;
       const response = await LabelsAPI.get(true);
       const sortedLabels = response.data.payload.sort((a, b) =>
         a.title.localeCompare(b.title)
       );
       commit(types.SET_LABELS, sortedLabels);
+      syncRenamedLabelTitles(dispatch, previousLabels, sortedLabels);
       return true;
     } catch {
       return false;
@@ -74,12 +94,21 @@ export const actions = {
     }
   },
 
-  update: async function updateLabels({ commit }, { id, ...updateObj }) {
+  update: async function updateLabels(
+    { commit, dispatch, state: $state },
+    { id, ...updateObj }
+  ) {
     commit(types.SET_LABEL_UI_FLAG, { isUpdating: true });
     try {
+      const previousLabel = $state.records.find(
+        label => label.id === Number(id)
+      );
       const response = await LabelsAPI.update(id, updateObj);
       AnalyticsHelper.track(LABEL_EVENTS.UPDATE);
       commit(types.EDIT_LABEL, response.data);
+      if (previousLabel) {
+        syncRenamedLabelTitles(dispatch, [previousLabel], [response.data]);
+      }
     } catch (error) {
       throw new Error(error);
     } finally {

@@ -1,5 +1,6 @@
 import * as types from '../mutation-types';
 import ConversationAPI from '../../api/conversations';
+import { applyLabelTitleRenames } from 'dashboard/helper/labelTitleRenames';
 
 // Each update sends the whole label list, so an update waits for the previous
 // one on the same conversation, only the latest one writes its result, and a
@@ -93,6 +94,9 @@ export const actions = {
   setConversationLabel({ commit }, { id, data }) {
     commit(types.default.SET_CONVERSATION_LABELS, { id, data });
   },
+  replaceLabelTitles({ commit }, renames) {
+    commit(types.default.REPLACE_CONVERSATION_LABEL_TITLES, renames);
+  },
 };
 
 export const mutations = {
@@ -112,6 +116,23 @@ export const mutations = {
     });
 
     $state.records = updatedRecords;
+  },
+  [types.default.REPLACE_CONVERSATION_LABEL_TITLES]: ($state, renames) => {
+    const updatedRecords = { ...$state.records };
+    let changed = false;
+
+    Object.keys(updatedRecords).forEach(id => {
+      const nextTitles = applyLabelTitleRenames(updatedRecords[id], renames);
+      if (nextTitles === updatedRecords[id]) {
+        return;
+      }
+      updatedRecords[id] = nextTitles;
+      changed = true;
+    });
+
+    if (changed) {
+      $state.records = updatedRecords;
+    }
   },
 };
 

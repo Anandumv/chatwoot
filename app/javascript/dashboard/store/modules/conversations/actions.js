@@ -718,6 +718,10 @@ const actions = {
     commit(types.SET_CONTEXT_MENU_CHAT_ID, chatId);
   },
 
+  replaceConversationListLabelTitles({ commit }, renames) {
+    commit(types.REPLACE_CONVERSATION_LIST_LABEL_TITLES, renames);
+  },
+
   getInboxCaptainAssistantById: async ({ commit }, conversationId) => {
     try {
       const response = await ConversationApi.getInboxAssistant(conversationId);

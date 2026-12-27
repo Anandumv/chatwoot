@@ -7,6 +7,7 @@ import wootConstants from 'dashboard/constants/globals';
 import { BUS_EVENTS } from '../../../../shared/constants/busEvents';
 import { emitter } from 'shared/helpers/mitt';
 import { CONTENT_TYPES } from 'dashboard/components-next/message/constants.js';
+import { applyLabelTitleRenames } from 'dashboard/helper/labelTitleRenames';
 
 const state = {
   allConversations: [],
@@ -341,6 +342,22 @@ export const mutations = {
       if (![MENTION, PARTICIPATING].includes(conversationType)) {
         _state.allConversations.push(conversation);
       }
+    }
+  },
+
+  [types.REPLACE_CONVERSATION_LIST_LABEL_TITLES](_state, renames) {
+    let changed = false;
+    const nextConversations = _state.allConversations.map(conversation => {
+      const nextLabels = applyLabelTitleRenames(conversation.labels, renames);
+      if (nextLabels === conversation.labels) {
+        return conversation;
+      }
+      changed = true;
+      return { ...conversation, labels: nextLabels };
+    });
+
+    if (changed) {
+      _state.allConversations = nextConversations;
     }
   },
 

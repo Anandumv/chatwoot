@@ -26,4 +26,24 @@ describe('#mutations', () => {
       });
     });
   });
+
+  describe('#REPLACE_CONTACT_LABEL_TITLES', () => {
+    it('rewrites renamed titles across loaded contacts', () => {
+      const state = {
+        records: {
+          1: ['testeedicao', 'support'],
+          2: ['billing'],
+        },
+      };
+
+      mutations[types.default.REPLACE_CONTACT_LABEL_TITLES](state, [
+        { oldTitle: 'testeedicao', newTitle: 'teste-edicao' },
+      ]);
+
+      expect(state.records).toEqual({
+        1: ['teste-edicao', 'support'],
+        2: ['billing'],
+      });
+    });
+  });
 });

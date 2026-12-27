@@ -1062,6 +1062,26 @@ describe('#mutations', () => {
     });
   });
 
+  describe('#REPLACE_CONVERSATION_LIST_LABEL_TITLES', () => {
+    it('rewrites renamed titles on loaded conversation cards', () => {
+      const state = {
+        allConversations: [
+          { id: 1, labels: ['testeedicao', 'support'] },
+          { id: 2, labels: ['billing'] },
+        ],
+      };
+
+      mutations[types.REPLACE_CONVERSATION_LIST_LABEL_TITLES](state, [
+        { oldTitle: 'testeedicao', newTitle: 'teste-edicao' },
+      ]);
+
+      expect(state.allConversations).toEqual([
+        { id: 1, labels: ['teste-edicao', 'support'] },
+        { id: 2, labels: ['billing'] },
+      ]);
+    });
+  });
+
   describe('#UPDATE_CONVERSATION_CONTACT', () => {
     it('should update conversation contact data', () => {
       const state = {
