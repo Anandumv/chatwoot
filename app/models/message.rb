@@ -398,12 +398,17 @@ class Message < ApplicationRecord
 
   def execute_after_create_commit_callbacks
     # rails issue with order of active record callbacks being executed https://github.com/rails/rails/issues/20911
+    upload_pending_attachment_files
     reopen_conversation
     mark_pending_conversation_as_open_for_human_response
     dispatch_create_events
     send_reply
     execute_message_template_hooks
     update_contact_activity
+  end
+
+  def upload_pending_attachment_files
+    attachments.each(&:upload_pending_file)
   end
 
   def update_contact_activity

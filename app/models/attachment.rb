@@ -80,6 +80,17 @@ class Attachment < ApplicationRecord
     [:image, :audio, :video, :file].include?(file_type.to_sym)
   end
 
+  # Active Storage writes blob and attachment rows on save, then uploads the file in after_commit.
+  # Message after_create_commit runs first, so message.created would otherwise broadcast a URL
+  # before the object exists on remote storage.
+  def upload_pending_file
+    change = attachment_changes['file']
+    return unless change.respond_to?(:upload)
+
+    change.upload
+    attachment_changes.delete('file')
+  end
+
   private
 
   def metadata_for_file_type
